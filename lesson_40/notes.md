@@ -107,6 +107,19 @@ Each incident involved a failure at one of the kill chain stages. The stop-sign 
 
 See [lab_red_team.ipynb](./lab_red_team.ipynb) and [lab_blue_team.ipynb](./lab_blue_team.ipynb) for hands-on exercises.
 
+### Real-Systems Lab Variant (LangChain + ChromaDB + Open-Source Models)
+
+The core Flag 4 / Incident 4 exercises use a deterministic mock chatbot so they run anywhere. Both notebooks also include an optional real-stack variant that rebuilds the RAG chatbot with production tools — a **LangChain** agent (`langchain.agents.create_agent`), a **ChromaDB** vector store (`langchain_chroma.Chroma`), **HuggingFace embeddings** (`sentence-transformers/all-MiniLM-L6-v2`), and a local **open-source LLM via Ollama** (e.g. `gemma4`, `llama3.2`, `qwen3`) or a HuggingFace pipeline (e.g. `Qwen2.5-Instruct`) — no API keys required.
+
+Working with the real stack teaches lessons the mock cannot:
+
+- **Retrieval ranking is empirical.** The injection document must genuinely out-embed legitimate documents for the target query; students tune phrasing against observed similarity scores.
+- **Attack success is model-dependent.** In validation runs, the same payload triggered `transfer_funds` on `ollama:gemma4` but was resisted by `ollama:qwen3.8`. Red-team reports must therefore record payload, model, version, and outcome; blue-team defenses must be model-independent.
+- **POLA is architectural.** Binding only `get_balance` to the balance assistant's agent removes `transfer_funds` from the model's action space entirely, which is stronger than any prompt hardening or document filter because it does not depend on model compliance.
+- **Defense hooks are real.** Ingestion-time scanning wraps `vector_store.add_texts()`, and tool-call auditing inspects structured agent messages (`result["messages"]`) or LangChain callbacks — the same integration points used by production guardrail frameworks (NeMo Guardrails, Llama Guard, m39).
+
+Setup for the variant: `pip install langchain langchain-ollama langchain-chroma langchain-huggingface chromadb sentence-transformers`, install Ollama, and pull a tool-capable model (`ollama pull gemma4`).
+
 ## Summary
 
 This capstone synthesized 39 prior lessons into a coherent security posture spanning offense and defense. Red-teaming methodology enforces planning, reconnaissance, exploitation, and reporting phases, ensuring that adversarial evaluation is systematic rather than ad hoc. Kill chain mapping ties each attack class to a specific stage (data through monitoring) and proposes defense-in-depth countermeasures. Blue-team response playbooks define detection triggers, escalation steps, and containment actions for evasion, poisoning, extraction, and injection attacks. Continuous monitoring architecture streams runtime signals into alert logic. The AI incident response lifecycle transforms alerts into contained, remediated, and documented incidents. Real-world incidents consistently reveal failures at one kill chain stage where defense was missing or misconfigured.
